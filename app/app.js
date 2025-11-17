@@ -36,7 +36,7 @@ async function createVideoDraft() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(`Failed to create video draft: ${data.error}`);
+      throw new Error(`Couldn't create your video draft: ${data.error}`);
     }
 
     const videoID = data.id;
@@ -63,7 +63,7 @@ async function login() {
     });
     const data = await res.json();
     if (!res.ok) {
-      throw new Error(`Failed to login: ${data.error}`);
+      throw new Error(`Couldn't log you in: ${data.error}`);
     }
 
     if (data.token) {
@@ -72,7 +72,7 @@ async function login() {
       document.getElementById('video-section').style.display = 'block';
       await getVideos();
     } else {
-      alert('Login failed. Please check your credentials.');
+      alert('No worries, mate - just double-check your login details and give it another go.');
     }
   } catch (error) {
     alert(`Error: ${error.message}`);
@@ -93,9 +93,9 @@ async function signup() {
     });
     if (!res.ok) {
       const data = await res.json();
-      throw new Error(`Failed to create user: ${data.error}`);
+      throw new Error(`Couldn't set up your account: ${data.error}`);
     }
-    console.log('User created!');
+    console.log('Account created - you\'re all set!');
     await login();
   } catch (error) {
     alert(`Error: ${error.message}`);
@@ -139,11 +139,11 @@ async function uploadThumbnail(videoID) {
     });
     if (!res.ok) {
       const data = await res.json();
-      throw new Error(`Failed to upload thumbnail. Error: ${data.error}`);
+      throw new Error(`Couldn't upload your thumbnail: ${data.error}`);
     }
 
     await res.json();
-    console.log('Thumbnail uploaded!');
+    console.log('Thumbnail uploaded - looking good!');
     await getVideo(videoID);
   } catch (error) {
     alert(`Error: ${error.message}`);
@@ -172,10 +172,10 @@ async function uploadVideoFile(videoID) {
     });
     if (!res.ok) {
       const data = await res.json();
-      throw new Error(`Failed to upload video file. Error: ${data.error}`);
+      throw new Error(`Couldn't upload your video: ${data.error}`);
     }
 
-    console.log('Video uploaded!');
+    console.log('Video uploaded - nice one!');
     await getVideo(videoID);
   } catch (error) {
     alert(`Error: ${error.message}`);
@@ -196,7 +196,7 @@ async function getVideos() {
     });
     if (!res.ok) {
       const data = await res.json();
-      throw new Error(`Failed to get videos. Error: ${data.error}`);
+      throw new Error(`Couldn't load your videos: ${data.error}`);
     }
 
     const videos = await res.json();
@@ -238,7 +238,7 @@ async function getVideo(videoID) {
       },
     });
     if (!res.ok) {
-      throw new Error('Failed to get video.');
+      throw new Error('Couldn\'t load that video.');
     }
 
     const video = await res.json();
@@ -278,7 +278,7 @@ function viewVideo(video) {
 
 async function deleteVideo() {
   if (!currentVideo) {
-    alert('No video selected for deletion.');
+    alert('You need to select a video first, mate.');
     return;
   }
 
@@ -290,9 +290,9 @@ async function deleteVideo() {
       },
     });
     if (!res.ok) {
-      throw new Error('Failed to delete video.');
+      throw new Error('Couldn\'t delete that video.');
     }
-    alert('Video deleted successfully.');
+    alert('Video deleted - all done!');
     document.getElementById('video-display').style.display = 'none';
     await getVideos();
   } catch (error) {
