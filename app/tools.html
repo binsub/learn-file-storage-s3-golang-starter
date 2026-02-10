@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tiny Tools - PDF Converter</title>
+    <link rel="stylesheet" href="styles.css" />
+    <style>
+      .tool-card {
+        border: 2px solid #ddd;
+        border-radius: 8px;
+        padding: 20px;
+        margin: 10px 0;
+        background-color: #f9f9f9;
+      }
+      .tool-card:hover {
+        border-color: #007bff;
+        box-shadow: 0 2px 8px rgba(0,123,255,0.2);
+      }
+      .tool-card.selected {
+        border-color: #007bff;
+        background-color: #e7f3ff;
+      }
+      .tool-name {
+        font-size: 1.3em;
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 5px;
+      }
+      .tool-description {
+        color: #666;
+        margin-bottom: 10px;
+      }
+      .file-input-container {
+        margin: 20px 0;
+      }
+      .file-list {
+        margin: 10px 0;
+        padding: 10px;
+        background-color: #f5f5f5;
+        border-radius: 4px;
+      }
+      .file-item {
+        padding: 5px;
+        margin: 3px 0;
+        background-color: white;
+        border-radius: 3px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .remove-file-btn {
+        background-color: #dc3545;
+        color: white;
+        border: none;
+        padding: 3px 10px;
+        border-radius: 3px;
+        cursor: pointer;
+        font-size: 0.9em;
+      }
+      .remove-file-btn:hover {
+        background-color: #c82333;
+      }
+      .process-btn {
+        background-color: #28a745;
+        color: white;
+        padding: 12px 30px;
+        border: none;
+        border-radius: 5px;
+        font-size: 1.1em;
+        cursor: pointer;
+        margin-top: 10px;
+      }
+      .process-btn:hover {
+        background-color: #218838;
+      }
+      .process-btn:disabled {
+        background-color: #6c757d;
+        cursor: not-allowed;
+      }
+      .supported-types {
+        font-size: 0.9em;
+        color: #888;
+        font-style: italic;
+      }
+      .loading {
+        display: none;
+        margin: 10px 0;
+        color: #007bff;
+        font-weight: bold;
+      }
+      .error-message {
+        color: #dc3545;
+        padding: 10px;
+        margin: 10px 0;
+        background-color: #f8d7da;
+        border: 1px solid #f5c6cb;
+        border-radius: 4px;
+        display: none;
+      }
+      .success-message {
+        color: #155724;
+        padding: 10px;
+        margin: 10px 0;
+        background-color: #d4edda;
+        border: 1px solid #c3e6cb;
+        border-radius: 4px;
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="nav-bar">
+      <h1>
+        Tiny Tools
+        <span class="subtitle">Useful utilities for your daily needs</span>
+      </h1>
+      <div>
+        <a href="index.html" style="color: white; margin-right: 20px; text-decoration: none;">Video App</a>
+      </div>
+    </div>
+
+    <div style="max-width: 900px; margin: 20px auto; padding: 20px;">
+      <h2>Available Tools</h2>
+      <div id="tools-container"></div>
+
+      <div id="tool-processor" style="display: none;">
+        <h2>Process Files</h2>
+        <div class="file-input-container">
+          <input type="file" id="file-input" multiple accept="*/*" />
+          <div id="file-list" class="file-list" style="display: none;"></div>
+        </div>
+        
+        <div class="error-message" id="error-message"></div>
+        <div class="success-message" id="success-message"></div>
+        <div class="loading" id="loading">Processing files, please wait...</div>
+        
+        <button id="process-btn" class="process-btn" disabled>Process Files</button>
+      </div>
+    </div>
+
+    <script>
+      let selectedTool = null;
+      let selectedFiles = [];
+
+      // Load available tools
+      async function loadTools() {
+        try {
+          const response = await fetch('/api/tools');
+          const tools = await response.json();
+          
+          const container = document.getElementById('tools-container');
+          container.innerHTML = '';
+          
+          tools.forEach(tool => {
+            const card = document.createElement('div');
+            card.className = 'tool-card';
+            card.innerHTML = `
+              <div class="tool-name">${formatToolName(tool.name)}</div>
+              <div class="tool-description">${tool.description}</div>
+              <div class="supported-types">Supported: ${tool.supportedInputTypes.join(', ')}</div>
+            `;
+            card.onclick = () => selectTool(tool, card);
+            container.appendChild(card);
+          });
+        } catch (error) {
+          showError('Failed to load tools: ' + error.message);
+        }
+      }
+
+      function formatToolName(name) {
+        return name.split('-').map(word => 
+          word.charAt(0).toUpperCase() + word.slice(1)
+        ).join(' ');
+      }
+
+      function selectTool(tool, cardElement) {
+        selectedTool = tool;
+        selectedFiles = [];
+        
+        // Update UI
+        document.querySelectorAll('.tool-card').forEach(c => c.classList.remove('selected'));
+        cardElement.classList.add('selected');
+        
+        // Show processor section
+        document.getElementById('tool-processor').style.display = 'block';
+        document.getElementById('file-list').style.display = 'none';
+        document.getElementById('file-list').innerHTML = '';
+        document.getElementById('file-input').value = '';
+        
+        // Update file input accept
+        document.getElementById('file-input').accept = tool.supportedInputTypes.join(',');
+        
+        updateProcessButton();
+        hideMessages();
+      }
+
+      document.getElementById('file-input').addEventListener('change', function(e) {
+        selectedFiles = Array.from(e.target.files);
+        updateFileList();
+        updateProcessButton();
+        hideMessages();
+      });
+
+      function updateFileList() {
+        const fileList = document.getElementById('file-list');
+        if (selectedFiles.length === 0) {
+          fileList.style.display = 'none';
+          return;
+        }
+        
+        fileList.style.display = 'block';
+        fileList.innerHTML = '<strong>Selected Files:</strong>';
+        
+        selectedFiles.forEach((file, index) => {
+          const fileItem = document.createElement('div');
+          fileItem.className = 'file-item';
+          fileItem.innerHTML = `
+            <span>${file.name} (${formatFileSize(file.size)})</span>
+            <button class="remove-file-btn" onclick="removeFile(${index})">Remove</button>
+          `;
+          fileList.appendChild(fileItem);
+        });
+      }
+
+      function removeFile(index) {
+        selectedFiles.splice(index, 1);
+        updateFileList();
+        updateProcessButton();
+      }
+
+      function updateProcessButton() {
+        const btn = document.getElementById('process-btn');
+        btn.disabled = !selectedTool || selectedFiles.length === 0;
+      }
+
+      function formatFileSize(bytes) {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+      }
+
+      document.getElementById('process-btn').addEventListener('click', async function() {
+        if (!selectedTool || selectedFiles.length === 0) return;
+        
+        hideMessages();
+        document.getElementById('loading').style.display = 'block';
+        this.disabled = true;
+        
+        try {
+          const formData = new FormData();
+          selectedFiles.forEach(file => {
+            formData.append('files', file);
+          });
+          
+          const response = await fetch(`/api/tools/${selectedTool.name}/process`, {
+            method: 'POST',
+            body: formData
+          });
+          
+          if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Processing failed');
+          }
+          
+          // Download the result
+          const blob = await response.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'output.pdf';
+          document.body.appendChild(a);
+          a.click();
+          window.URL.revokeObjectURL(url);
+          document.body.removeChild(a);
+          
+          showSuccess('Files processed successfully! Download started.');
+          
+          // Reset
+          selectedFiles = [];
+          document.getElementById('file-input').value = '';
+          updateFileList();
+          updateProcessButton();
+          
+        } catch (error) {
+          showError('Processing failed: ' + error.message);
+        } finally {
+          document.getElementById('loading').style.display = 'none';
+          this.disabled = false;
+        }
+      });
+
+      function showError(message) {
+        const errorDiv = document.getElementById('error-message');
+        errorDiv.textContent = message;
+        errorDiv.style.display = 'block';
+      }
+
+      function showSuccess(message) {
+        const successDiv = document.getElementById('success-message');
+        successDiv.textContent = message;
+        successDiv.style.display = 'block';
+      }
+
+      function hideMessages() {
+        document.getElementById('error-message').style.display = 'none';
+        document.getElementById('success-message').style.display = 'none';
+      }
+
+      // Load tools on page load
+      loadTools();
+    </script>
+  </body>
+</html>

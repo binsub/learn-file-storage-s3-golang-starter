@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/bootdotdev/learn-file-storage-s3-golang-starter/internal/database"
+	"github.com/bootdotdev/learn-file-storage-s3-golang-starter/internal/tools"
 	"github.com/google/uuid"
 
 	"github.com/joho/godotenv"
@@ -22,6 +23,7 @@ type apiConfig struct {
 	s3Region         string
 	s3CfDistribution string
 	port             string
+	toolRegistry     *tools.ToolRegistry
 }
 
 type thumbnail struct {
@@ -84,6 +86,11 @@ func main() {
 		log.Fatal("PORT environment variable is not set")
 	}
 
+	// Initialize tool registry
+	toolRegistry := tools.NewRegistry()
+	toolRegistry.Register(&tools.ImageToPDFConverter{})
+	toolRegistry.Register(&tools.PDFMerger{})
+
 	cfg := apiConfig{
 		db:               db,
 		jwtSecret:        jwtSecret,
@@ -94,6 +101,7 @@ func main() {
 		s3Region:         s3Region,
 		s3CfDistribution: s3CfDistribution,
 		port:             port,
+		toolRegistry:     toolRegistry,
 	}
 
 	err = cfg.ensureAssetsDir()
@@ -113,6 +121,10 @@ func main() {
 	mux.HandleFunc("POST /api/revoke", cfg.handlerRevoke)
 
 	mux.HandleFunc("POST /api/users", cfg.handlerUsersCreate)
+
+	// Tool endpoints
+	mux.HandleFunc("GET /api/tools", cfg.handlerToolsList)
+	mux.HandleFunc("POST /api/tools/{toolName}/process", cfg.handlerToolProcess)
 
 	mux.HandleFunc("POST /api/videos", cfg.handlerVideoMetaCreate)
 	mux.HandleFunc("POST /api/thumbnail_upload/{videoID}", cfg.handlerUploadThumbnail)
