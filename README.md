@@ -1,6 +1,16 @@
-# learn-file-storage-s3-golang-starter (Tubely)
+# learn-file-storage-s3-golang-starter (Tubely + Tiny Tools)
 
 This repo contains the starter code for the Tubely application - the #1 tool for engagement bait - for the "Learn File Servers and CDNs with S3 and CloudFront" [course](https://www.boot.dev/courses/learn-file-servers-s3-cloudfront-golang) on [boot.dev](https://www.boot.dev)
+
+## New: Tiny Tools Feature 🎉
+
+This application now includes an extensible tool system for file processing! Currently includes:
+- **Image to PDF Converter**: Convert multiple JPEG/PNG images into a single PDF
+- **PDF Merger**: Merge multiple PDF files into one document
+
+See [TOOLS.md](TOOLS.md) for detailed documentation on the tools system.
+
+**Access the tools**: `http://localhost:8091/app/tools.html`
 
 ## Quickstart
 
